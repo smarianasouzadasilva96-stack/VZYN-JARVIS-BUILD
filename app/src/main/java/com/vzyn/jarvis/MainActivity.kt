@@ -27,7 +27,10 @@ import androidx.compose.ui.platform.LocalContext
 private val Cyan = Color(0xFF00D9FF); private val Violet = Color(0xFF8A2BE2); private val Ink = Color(0xFF070A12)
 private data class Message(val fromUser:Boolean, val text:String)
 
-class MainActivity : ComponentActivity() { override fun onCreate(b:Bundle?) { super.onCreate(b); setContent { JarvisTheme { JarvisApp() } } } }
+class MainActivity : ComponentActivity() {
+    override fun onCreate(b:Bundle?) { super.onCreate(b); setContent { JarvisTheme { JarvisApp() } } }
+    override fun onResume() { super.onResume(); if(Settings.canDrawOverlays(this)) startService(Intent(this,JarvisOverlayService::class.java)) }
+}
 
 @Composable private fun JarvisTheme(content:@Composable ()->Unit) { MaterialTheme(colorScheme=darkColorScheme(primary=Cyan, secondary=Violet, background=Ink, surface=Color(0xFF101522)), content=content) }
 
