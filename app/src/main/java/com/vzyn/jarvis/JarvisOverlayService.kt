@@ -21,7 +21,8 @@ class JarvisOverlayService : Service(), TextToSpeech.OnInitListener {
     private var callMode=false
     private val cyan = 0xFF00D9FF.toInt(); private val dark = 0xFF0B1020.toInt()
 
-    override fun onCreate() { super.onCreate(); tts=TextToSpeech(this,this); createChannel(); startForeground(91, notification()); wm=getSystemService(WINDOW_SERVICE) as WindowManager; showOrb() }
+    override fun onCreate() { super.onCreate(); try { tts=TextToSpeech(this,this); createChannel(); startForeground(91, notification()); wm=getSystemService(WINDOW_SERVICE) as WindowManager; showOrb() } catch(_:Exception) { stopSelf() } }
+    override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int { if(!::orb.isInitialized && ::wm.isInitialized) showOrb(); return START_STICKY }
     private fun createChannel(){ getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("jarvis","J.A.R.V.I.S.",NotificationManager.IMPORTANCE_LOW)) }
     private fun notification()=Notification.Builder(this,"jarvis").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("J.A.R.V.I.S. ativo").setContentText("Toque na bolinha para falar").setOngoing(true).build()
     private fun params(w:Int,h:Int)=WindowManager.LayoutParams(w,h,WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,PixelFormat.TRANSLUCENT).apply{gravity=Gravity.TOP or Gravity.START;x=24;y=260}
