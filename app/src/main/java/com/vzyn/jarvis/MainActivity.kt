@@ -29,7 +29,6 @@ private data class Message(val fromUser:Boolean, val text:String)
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(b:Bundle?) { super.onCreate(b); setContent { JarvisTheme { JarvisApp() } } }
-    override fun onResume() { super.onResume(); if(Settings.canDrawOverlays(this)) startService(Intent(this,JarvisOverlayService::class.java)) }
 }
 
 @Composable private fun JarvisTheme(content:@Composable ()->Unit) { MaterialTheme(colorScheme=darkColorScheme(primary=Cyan, secondary=Violet, background=Ink, surface=Color(0xFF101522)), content=content) }
