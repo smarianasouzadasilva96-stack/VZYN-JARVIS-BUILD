@@ -10,6 +10,9 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.*
 import android.widget.*
+import android.content.pm.ServiceInfo
+import android.content.pm.PackageManager
+import androidx.core.content.ContextCompat
 import java.util.Locale
 
 class JarvisOverlayService : Service(), TextToSpeech.OnInitListener {
@@ -21,7 +24,7 @@ class JarvisOverlayService : Service(), TextToSpeech.OnInitListener {
     private var callMode=false
     private val cyan = 0xFF00D9FF.toInt(); private val dark = 0xFF0B1020.toInt()
 
-    override fun onCreate() { super.onCreate(); try { tts=TextToSpeech(this,this); wm=getSystemService(WINDOW_SERVICE) as WindowManager; if(android.provider.Settings.canDrawOverlays(this)) showOrb() else stopSelf() } catch(e:Exception) { android.widget.Toast.makeText(this,"J.A.R.V.I.S.: "+(e.message ?: "falha no overlay"),android.widget.Toast.LENGTH_LONG).show(); stopSelf() } }
+    override fun onCreate() { super.onCreate(); try { if(ContextCompat.checkSelfPermission(this,android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) throw IllegalStateException("Permissão de microfone ausente"); tts=TextToSpeech(this,this); createChannel(); if(Build.VERSION.SDK_INT>=29) startForeground(91,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(91,notification()); wm=getSystemService(WINDOW_SERVICE) as WindowManager; if(android.provider.Settings.canDrawOverlays(this)) showOrb() else stopSelf() } catch(e:Exception) { android.widget.Toast.makeText(this,"J.A.R.V.I.S.: "+(e.message ?: "falha no microfone"),android.widget.Toast.LENGTH_LONG).show(); stopSelf() } }
     override fun onStartCommand(intent:Intent?,flags:Int,startId:Int):Int { if(!::orb.isInitialized && ::wm.isInitialized) showOrb(); return START_STICKY }
     private fun createChannel(){ getSystemService(NotificationManager::class.java).createNotificationChannel(NotificationChannel("jarvis","J.A.R.V.I.S.",NotificationManager.IMPORTANCE_LOW)) }
     private fun notification()=Notification.Builder(this,"jarvis").setSmallIcon(android.R.drawable.ic_btn_speak_now).setContentTitle("J.A.R.V.I.S. ativo").setContentText("Toque na bolinha para falar").setOngoing(true).build()
