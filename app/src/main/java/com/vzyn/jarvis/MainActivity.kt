@@ -2,8 +2,6 @@ package com.vzyn.jarvis
 
 import android.os.Bundle
 import android.content.Intent
-import android.provider.Settings
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
@@ -23,8 +21,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalContext
-import android.provider.Settings
-import android.net.Uri
 
 private val Cyan = Color(0xFF00D9FF); private val Violet = Color(0xFF8A2BE2); private val Ink = Color(0xFF070A12)
 private data class Message(val fromUser:Boolean, val text:String)
@@ -40,7 +36,7 @@ class MainActivity : ComponentActivity() { override fun onCreate(b:Bundle?) { su
 
 @Composable private fun Header(title:String, sub:String) { Column(Modifier.padding(20.dp)) { Text("J.A.R.V.I.S.", color=Cyan, fontWeight=FontWeight.Bold, letterSpacing=3.sp); Text(title,fontSize=30.sp,fontWeight=FontWeight.Bold); Text(sub,color=Color.Gray) } }
 @Composable private fun Dashboard(openChat:()->Unit) { val context=LocalContext.current; LazyColumn(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color(0xFF101A2D),Ink)))) { item { Header("Núcleo online","VZYN Intelligence Core • v1.0") }; item { Card(Modifier.padding(horizontal=16.dp).fillMaxWidth(), colors=CardDefaults.cardColors(Color(0xFF111A2A))) { Column(Modifier.padding(18.dp)) { Text("● SISTEMA OPERACIONAL",color=Color(0xFF42F5A7),fontWeight=FontWeight.Bold); Text("Pronto para executar comandos",fontSize=19.sp); Spacer(Modifier.height(12.dp)); LinearProgressIndicator({.86f},Modifier.fillMaxWidth(),color=Cyan); Text("Saúde do núcleo 86%  •  Memória local ativa",color=Color.Gray,fontSize=12.sp) } } }; item { Text("Ações rápidas",Modifier.padding(20.dp,24.dp,16.dp,8.dp),fontWeight=FontWeight.Bold) }; item { Row(Modifier.padding(horizontal=16.dp),horizontalArrangement=Arrangement.spacedBy(10.dp)) { Quick("Falar",Icons.Default.Mic){openChat()}; Quick("Chat",Icons.Default.Chat){openChat()}; Quick("Bolinha",Icons.Default.Bolt){if(!Settings.canDrawOverlays(context)) context.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+context.packageName))) else context.startForegroundService(Intent(context,JarvisOverlayService::class.java))} } }; item { Text("Capacidades",Modifier.padding(20.dp,28.dp,16.dp,8.dp),fontWeight=FontWeight.Bold) }; item { listOf("Comandos naturais e voz","Bolinha flutuante com painel","Memória de projetos e preferências","Conexão com Ollama / LM Studio").forEach { Text("✓  $it",Modifier.padding(horizontal=20.dp,vertical=7.dp),color=Color.LightGray) } } } }
-@Composable private fun Quick(t:String,i:androidx.compose.ui.graphics.vector.ImageVector,click:()->Unit) { ElevatedButton(onClick=click,modifier=Modifier.weight(1f),shape=RoundedCornerShape(16.dp)) { Icon(i,null); Spacer(Modifier.width(5.dp)); Text(t) } }
+@Composable private fun Quick(t:String,i:androidx.compose.ui.graphics.vector.ImageVector,click:()->Unit) { ElevatedButton(onClick=click,modifier=Modifier.fillMaxWidth().weight(1f),shape=RoundedCornerShape(16.dp)) { Icon(i,null); Spacer(Modifier.width(5.dp)); Text(t) } }
 
 @Composable private fun ChatScreen() { var input by remember { mutableStateOf("") }; val messages=remember { mutableStateListOf(Message(false,"Boa tarde. Núcleo J.A.R.V.I.S. online. Como posso ajudar?")) }; Column(Modifier.fillMaxSize()) { Header("Conversação","Modelo local • modo privado") ; LazyColumn(Modifier.weight(1f).padding(horizontal=14.dp),verticalArrangement=Arrangement.spacedBy(10.dp)) { items(messages) { m -> Box(Modifier.fillMaxWidth(),contentAlignment=if(m.fromUser) Alignment.CenterEnd else Alignment.CenterStart) { Surface(color=if(m.fromUser) Color(0xFF123B4B) else Color(0xFF151A28),shape=RoundedCornerShape(18.dp)) { Text(m.text,Modifier.padding(14.dp),color=Color.White) } } } }; Row(Modifier.padding(10.dp),verticalAlignment=Alignment.CenterVertically) { OutlinedTextField(input,{input=it},Modifier.weight(1f),placeholder={Text("Diga um comando...")},singleLine=true); IconButton(onClick={if(input.isNotBlank()){messages.add(Message(true,input));messages.add(Message(false,"Comando recebido. Posso executar isso pelo núcleo local quando a ferramenta estiver conectada."));input=""}}){Icon(Icons.Default.Send,"Enviar",tint=Cyan)} } } }
 @Composable private fun MemoryScreen() { LazyColumn(Modifier.fillMaxSize()) { item{Header("Memória","Contexto salvo no dispositivo")}; item{listOf("Perfil Vzyn dono","Projetos: VZYN Studio, Genesis e J.A.R.V.I.S.","Preferência: português do Brasil","Última sincronização: agora").forEach { ListItem(headlineContent={Text(it)},leadingContent={Icon(Icons.Default.CheckCircle,null,tint=Cyan)},colors=ListItemDefaults.colors(containerColor=Color.Transparent)) }}; item{Button({},Modifier.padding(20.dp).fillMaxWidth()){Text("Adicionar memória")}} } }
