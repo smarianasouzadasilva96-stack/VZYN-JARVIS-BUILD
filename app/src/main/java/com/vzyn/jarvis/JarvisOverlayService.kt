@@ -10,6 +10,7 @@ import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
 import android.view.*
 import android.widget.*
+import android.media.AudioManager
 import android.content.pm.ServiceInfo
 import android.content.pm.PackageManager
 import androidx.core.content.ContextCompat
@@ -22,6 +23,8 @@ class JarvisOverlayService : Service(), TextToSpeech.OnInitListener {
     private var recognizer: SpeechRecognizer? = null
     private lateinit var tts: TextToSpeech
     private var callMode=false
+    private var ttsReady=false
+    private var pendingSpeech:String?=null
     private val cyan = 0xFF00D9FF.toInt(); private val dark = 0xFF0B1020.toInt()
 
     override fun onCreate() { super.onCreate(); try { if(ContextCompat.checkSelfPermission(this,android.Manifest.permission.RECORD_AUDIO)!=PackageManager.PERMISSION_GRANTED) throw IllegalStateException("Permissão de microfone ausente"); tts=TextToSpeech(this,this); createChannel(); if(Build.VERSION.SDK_INT>=29) startForeground(91,notification(),ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE) else startForeground(91,notification()); wm=getSystemService(WINDOW_SERVICE) as WindowManager; if(android.provider.Settings.canDrawOverlays(this)) showOrb() else stopSelf() } catch(e:Exception) { android.widget.Toast.makeText(this,"J.A.R.V.I.S.: "+(e.message ?: "falha no microfone"),android.widget.Toast.LENGTH_LONG).show(); stopSelf() } }
@@ -34,8 +37,8 @@ class JarvisOverlayService : Service(), TextToSpeech.OnInitListener {
     private fun showPanel(){ if(panel!=null)return; panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(28,24,28,20);setBackgroundColor(dark); addView(TextView(context).apply{text="J.A.R.V.I.S.";textSize=22f;setTextColor(cyan)}); addView(TextView(context).apply{text="Núcleo online • voz e IA local";setTextColor(0xFFB0B8C8.toInt());setPadding(0,4,0,16)}); addView(Button(context).apply{text="🎙  Ouvir comando";setOnClickListener{callMode=false;listen()}}); addView(Button(context).apply{text="📞  Iniciar chamada contínua";setOnClickListener{callMode=true;speak("Chamada iniciada. Estou ouvindo.");Handler(Looper.getMainLooper()).postDelayed({listen()},1200)}}); addView(Button(context).apply{text="⏹  Encerrar chamada";setOnClickListener{callMode=false;recognizer?.stopListening()}}); addView(Button(context).apply{text="🔊  Testar voz";setOnClickListener{speak("Estou online. Todos os sistemas principais estão operacionais.")}}); addView(Button(context).apply{text="×  Minimizar";setOnClickListener{closePanel()}})}; val p=params(340,WindowManager.LayoutParams.WRAP_CONTENT);p.x=18;p.y=180;wm.addView(panel,p) }
     private fun closePanel(){panel?.let{wm.removeView(it)};panel=null}
     private fun listen(){ if(!SpeechRecognizer.isRecognitionAvailable(this)){speak("Reconhecimento de voz indisponível neste dispositivo.");return}; recognizer?.destroy();recognizer=SpeechRecognizer.createSpeechRecognizer(this);recognizer!!.setRecognitionListener(object:RecognitionListener{override fun onResults(b:Bundle){val q=b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull() ?: "";val reply:(String)->Unit={answer->speak(answer);if(callMode)Handler(Looper.getMainLooper()).postDelayed({listen()},1800)};val quick=JarvisBrain.execute(this@JarvisOverlayService,q);if(quick.startsWith("Entendi:")) JarvisAiClient.ask(this@JarvisOverlayService,q){answer->Handler(Looper.getMainLooper()).post{reply(answer)}} else reply(quick)};override fun onError(e:Int){speak("Não consegui ouvir. Tente novamente.")};override fun onReadyForSpeech(p:Bundle?){};override fun onBeginningOfSpeech(){};override fun onRmsChanged(v:Float){};override fun onBufferReceived(b:ByteArray?){};override fun onEndOfSpeech(){};override fun onPartialResults(b:Bundle?){};override fun onEvent(t:Int,b:Bundle?){} });recognizer!!.startListening(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply{putExtra(RecognizerIntent.EXTRA_LANGUAGE, "pt-BR");putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL,RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)}) }
-    private fun speak(text:String){tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"jarvis")}
-    override fun onInit(status:Int){if(status==TextToSpeech.SUCCESS)tts.language=Locale("pt","BR")}
+    private fun speak(text:String){if(!ttsReady){pendingSpeech=text;return};getSystemService(AudioManager::class.java).adjustStreamVolume(AudioManager.STREAM_MUSIC,AudioManager.ADJUST_UNMUTE,0);tts.speak(text,TextToSpeech.QUEUE_FLUSH,null,"jarvis")}
+    override fun onInit(status:Int){if(status==TextToSpeech.SUCCESS){tts.language=Locale("pt","BR");tts.setSpeechRate(0.95f);ttsReady=true;pendingSpeech?.let{p->pendingSpeech=null;speak(p)}}}
     override fun onDestroy(){recognizer?.destroy();tts.stop();tts.shutdown();panel?.let{wm.removeView(it)};wm.removeView(orb);super.onDestroy()}
     override fun onBind(i:Intent?)=null
 }
